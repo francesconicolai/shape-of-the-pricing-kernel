@@ -1,0 +1,16 @@
+id,source,claim,status,lean,remaining
+C01,Sec 1 Eq 1,Classic HJ identity and bound from E[m R^e]=0,checked,HJBound.hj_identity; HJBound.hj_bound,none
+C02,Sec 2 Eq 3,Two-state Gaussian correlation ceiling -phi(z)/sqrt(p(1-p)) and p=1/2 value sqrt(2/pi),checked,TwoState.gaussian_first_moment_interval; TwoState.twostate_gaussian_corr; TwoState.twostate_half_corr,improper lower limit a->-inf
+C03,Sec 2,Bounded-downside O(sqrt(p)) rare-disaster correlation ceiling,checked,HJBound.bounded_downside_corr_ceiling,none
+C04,Sec 2 Eq 4,Countermonotonic lognormal correlation formula; equal-vol -exp(-sigma^2); strict > -1 obstruction,checked,HJBound.lognormal_corr_formula; HJBound.lognormal_corr_equal; HJBound.lognormal_corr_gt_neg_one,none
+C05,Sec 3 Thm 1,Sharp Distributional Bound (necessity and sufficiency via transport polytope and Hahn-Banach),checked,DistributionalBound.couplings_compact; DistributionalBound.priceSet_convex; DistributionalBound.priceSet_compact; DistributionalBound.frechet_hoeffding_lower; DistributionalBound.sharp_distributional_bound,continuous-measure Prokhorov and gluing extension
+C06,Sec 3 Rem 1,Lower bound for all w in R^N automatically enforces upper bound,checked,DistributionalBound.lower_implies_upper,none
+C07,Sec 3 Rem 2 Eq 6-7,Shape-adjusted HJ bound strictly sharper when rho_max < 1,checked,HJBound.shape_adjusted_hj; HJBound.shape_strictly_tighter,none
+C08,Sec 3 Rem 3 Eq 8,Linear rescaling positivity threshold sigma <= -1/g_min and convexity of spectral risk functional,checked,DistributionalBound.positivity_threshold; DistributionalBound.spectral_risk_convex,none
+C09,Sec 4 Eq 9,BCZ relative entropy bound on finite probability spaces,checked,EntropyAndShape.bcz_entropy_bound,none
+C10,Sec 4 Tab 2,Two-point SDF can clear nonnegative HJ while strictly failing distributional bound,checked,TwoState.twopoint_beats_hj_fails_distributional,none
+C11,Sec 5.2 Eq 10,Exact peso rescue crash formula and strict negativity under positive pricing error,checked,EntropyAndShape.rescue_crash_exact; EntropyAndShape.rescue_crash_neg,none
+C12,Sec 5.3,Convexity of admissible quantile set G_adm,checked,EntropyAndShape.admissible_set_convex,none
+C13,Sec 5.3,Unbounded skewness under independent positive mean-one multiplicative noise at fixed variance,checked,EntropyAndShape.multiplicative_noise_moments,none
+C14,Sec 5.3,Upper superquantile ES^+_p > 1 when naive conditional expectation collapses to 1 under atoms,checked,EntropyAndShape.superquantile_vs_naive_atom,none
+C15,Sharpness,Adding nonlinear payoffs f(x) shrinks admissible couplings; complete markets pin down E[m|x] and require Strassen convex order m* <=_cx G,checked,CompleteMarkets.payoff_expansion_shrinks_couplings; CompleteMarkets.projected_sdf_unique; CompleteMarkets.complete_market_convex_order; CompleteMarkets.nonlinear_strictly_tighter_witness,Strassen sufficiency direction on general spaces

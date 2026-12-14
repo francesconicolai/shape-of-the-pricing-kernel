@@ -1,0 +1,25 @@
+name = "ShapeOfPricingKernel"
+version = "0.1.0"
+keywords = ["finance", "asset-pricing", "sdf", "lean4"]
+defaultTargets = ["ShapeOfPricingKernel"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = false
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.32.2"
+
+[[lean_lib]]
+name = "ShapeOfPricingKernel"
+roots = [
+  "ShapeOfPricingKernel.CompleteMarkets",
+  "ShapeOfPricingKernel.DistributionalBound",
+  "ShapeOfPricingKernel.EntropyAndShape",
+  "ShapeOfPricingKernel.HJBound",
+  "ShapeOfPricingKernel.TwoState",
+]
