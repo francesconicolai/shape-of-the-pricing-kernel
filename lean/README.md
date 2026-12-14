@@ -1,41 +1,42 @@
-# Lean 4 Formalization: The Shape of the Pricing Kernel
+# Formal Proofs for *The Shape of the Pricing Kernel*
 
-Standalone Lean 4 (`v4.32.2`) + Mathlib formalization of the theoretical results in Francesco Nicolai (2026), *The Shape of the Pricing Kernel*.
+This folder contains machine-checked proofs in Lean 4 of the theoretical results in Francesco Nicolai (2026), *The Shape of the Pricing Kernel*. Lean checks every logical step from first principles, confirming that the theorems, correlation ceilings, and counterexamples in the paper hold without hidden assumptions or algebraic slips. All 37 theorems across five files compile with zero warnings and zero unproved placeholders (see [verification.txt](verification.txt) for the full log and [claims.csv](claims.csv) for the claim-by-claim mapping to the paper).
 
-All **37 Lean theorems** across five modules compile with `-DwarningAsError=true`, zero `sorry`, and only standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`). See [verification.txt](verification.txt) for file hashes and per-theorem axiom checks, and [claims.csv](claims.csv) for the claim-by-claim ledger.
+## Is Theorem 1 the Best Possible Bound?
 
-## Formalized Modules
+Given only a candidate marginal SDF distribution $G$, the physical joint distribution $F_x$ of a vector of traded payoffs $x$, and their prices $q$, **yes**. Theorem 1 is an exact necessary and sufficient condition. Whenever a candidate distribution $G$ satisfies the distributional bound across all linear portfolios $w'x$, there exists a valid joint probability distribution of $(m, x)$ with exact marginals $G$ and $F_x$ that prices every asset in $x$ exactly ($\mathbb{E}[m x] = q$). Because an actual pricing distribution exists, no stronger inequality that relies only on $(G, F_x, q)$ can reject $G$. Every moment or entropy bound built from the same traded asset vector $x$ (Hansen-Jagannathan, nonnegative Hansen-Jagannathan, Snow moment bounds, and Backus-Chernov-Zin entropy) is therefore strictly implied by Theorem 1.
 
-| File | Coverage | Theorems |
+## What Changes When Options Are Added?
+
+Theorem 1 tests the linear span of the traded payoffs $x$, meaning all static portfolios $w'x$. Tightening the bound further requires additional market information beyond $(G, F_x, q)$, most naturally the prices of nonlinear payoffs $f(x)$ such as index options.
+
+Adding option prices restricts the set of admissible joint distributions of $(m, x)$ because any valid pricing kernel must now price both the underlying assets and the options. As the set of priced payoffs grows, the set of feasible joint distributions shrinks monotonically, and the resulting test on $G$ becomes strictly tighter.
+
+In the complete-market limit where options at every strike on $x$ are traded, option prices pin down the risk-neutral distribution of $x$ (as in Martin 2017 and Martin and Shi) and therefore pin down the projected pricing kernel $m^*(x) = \mathbb{E}[m \mid x]$ uniquely in every state of $x$. Once the conditional expectation $m^*(x)$ is fixed, the true SDF $m$ can differ from $m^*(x)$ only by noise that has zero conditional mean given $x$. Adding mean-zero noise can only spread out the distribution of the SDF. By Jensen's inequality and Strassen's theorem, the sharp condition on the marginal distribution $G$ in complete markets is convex order: for every convex function $\varphi$,
+
+$$\mathbb{E}[\varphi(m^*(x))] \le \mathbb{E}_G[\varphi(m)].$$
+
+In economic terms, a candidate marginal SDF distribution $G$ can price a complete set of options on $x$ if and only if $G$ is a mean-preserving spread of the projected pricing kernel $\mathbb{E}[m \mid x]$.
+
+A simple three-state example illustrates the gap between linear portfolios and options. Suppose an asset payoff $x$ takes the values $-1$, $0$, and $+1$ with equal probability $1/3$, and the true projected pricing kernel is U-shaped, taking values $(3/2, 0, 3/2)$ across those three states. Because the U-shape is symmetric, the expected pricing product $\mathbb{E}[m^* x]$ equals zero, so the asset has zero excess return. A completely flat, risk-neutral candidate SDF ($m \equiv 1$) prices both the risk-free bond at $1$ and the underlying asset at $0$, so it passes Theorem 1 on linear portfolios of $(1, x)$. Once we add a single nonlinear payoff $x^2$ (a symmetric option payoff), the true price is $1$, whereas the flat candidate prices $x^2$ at $2/3$. The flat candidate fails because a constant cannot be a mean-preserving spread of $(3/2, 0, 3/2)$, reflected in $\mathbb{E}[(m^*)^2] = 3/2 > 1 = \mathbb{E}[1^2]$.
+
+All four parts of this argument (monotonic shrinkage from adding nonlinear payoffs, uniqueness of the projected SDF in complete markets, necessity of the convex-order condition, and the three-state U-shaped pricing kernel example) are formally proved in [CompleteMarkets.lean](ShapeOfPricingKernel/CompleteMarkets.lean).
+
+## Summary of Formalized Results
+
+| Paper Section | Economic Results Proved | Lean File |
 | --- | --- | --- |
-| [DistributionalBound.lean](ShapeOfPricingKernel/DistributionalBound.lean) | Theorem 1 (finite-state necessity and sufficiency via compactness and convexity of the transport polytope and Hahn-Banach separation), discrete Frechet-Hoeffding lower bound, Remark 1 symmetry, Remark 3 positivity threshold and spectral-risk convexity | 12 |
-| [HJBound.lean](ShapeOfPricingKernel/HJBound.lean) | Classic and shape-adjusted HJ bounds, countermonotonic lognormal correlation formula (Eq. 4), equal-volatility `-exp(-sigma^2)` simplification, strict `> -1` obstruction, and bounded-downside `O(sqrt(p))` ceiling | 8 |
-| [TwoState.lean](ShapeOfPricingKernel/TwoState.lean) | Two-state Gaussian correlation ceiling (Eq. 3), `p = 1/2` specialization `sqrt(2/pi)`, and an explicit two-point separation witness clearing nonnegative HJ while failing the distributional bound | 7 |
-| [EntropyAndShape.lean](ShapeOfPricingKernel/EntropyAndShape.lean) | BCZ relative entropy bound (Eq. 9), exact peso rescue crash formula (Eq. 10), convexity of `G_adm`, unbounded skewness under independent mean-one multiplicative noise at fixed variance, and upper superquantile vs naive conditional expectation under atoms | 6 |
-| [CompleteMarkets.lean](ShapeOfPricingKernel/CompleteMarkets.lean) | Sharpness boundary: payoff-expansion monotonicity, complete-market uniqueness of `E[m \| x]`, Strassen convex-order necessity (`m* <=_cx G`), and a 3-state U-shaped kernel witness | 4 |
+| Sections 1-2 | Classic and shape-adjusted Hansen-Jagannathan bounds; countermonotonic lognormal correlation ceiling (Eq. 4), equal-volatility formula $-e^{-\sigma^2}$, and proof that lognormals never attain correlation $-1$; $O(\sqrt{p})$ rare-disaster ceiling for bounded-downside returns | [HJBound.lean](ShapeOfPricingKernel/HJBound.lean) |
+| Section 2 & 4 | Two-state Gaussian correlation ceiling (Eq. 3) and its $\sqrt{2/\pi}$ value at $p = 1/2$; explicit two-point SDF that clears nonnegative Hansen-Jagannathan while failing the distributional bound | [TwoState.lean](ShapeOfPricingKernel/TwoState.lean) |
+| Section 3 | Theorem 1 (necessity and sufficiency on finite-support distributions via compactness, convexity, and Hahn-Banach separation), discrete Frechet-Hoeffding lower bound, lower-to-upper bound symmetry (Remark 1), positivity threshold for rescaling, and convexity of the spectral risk program (Remark 3) | [DistributionalBound.lean](ShapeOfPricingKernel/DistributionalBound.lean) |
+| Sections 4-5 | Backus-Chernov-Zin relative entropy bound (Eq. 9); exact missing-crash rescue formula (Eq. 10); convexity of the admissible quantile set; unbounded skewness under independent mean-one noise at fixed variance; upper superquantile versus naive conditional expectation under atoms | [EntropyAndShape.lean](ShapeOfPricingKernel/EntropyAndShape.lean) |
+| Sharpness & Options | Monotonic shrinkage from adding nonlinear payoffs, uniqueness of the projected SDF $\mathbb{E}[m \mid x]$ in complete markets, Strassen convex-order necessity, and the three-state U-shaped kernel example | [CompleteMarkets.lean](ShapeOfPricingKernel/CompleteMarkets.lean) |
 
-## Sharpness of Theorem 1 and the Complete-Market (Strassen) Limit
+## Reproducing the Proofs
 
-### Why Theorem 1 is sharp given `(G, F_x, q)`
+To check all proofs locally with Lean 4 (`v4.32.2`), run the following commands inside this `lean/` directory:
 
-Given only the candidate marginal SDF distribution `G`, the physical joint distribution `F_x` of a traded payoff vector `x` in `R^N`, and the observed price vector `q` in `R^N`, Theorem 1 is mathematically unimprovable. Because Theorem 1 is an exact necessary and sufficient condition (`sharp_distributional_bound`), any candidate `G` that satisfies Eq. (5) for all portfolios `w` admits an actual joint probability distribution `pi` with exact marginals `(G, F_x)` that prices every asset in `x` (`E_pi[m x] = q`). No bound using only `(G, F_x, q)` can reject a candidate `G` that passes Theorem 1. Every moment or entropy bound on the same traded asset vector `x` (Hansen-Jagannathan, nonnegative HJ, Snow moment bounds, and Alvarez-Jermann / Backus-Chernov-Zin entropy bounds) is strictly implied by Theorem 1.
-
-### Adding nonlinear payoffs (options) and the complete-market limit
-
-Theorem 1 tests the linear span of `x` (`w'x`). Tightening the bound further requires adding information outside `(G, F_x, q)`, most importantly pricing **nonlinear payoffs `f(x)`** such as index options (which pin down the risk-neutral distribution, as in Martin 2017 and Martin and Shi):
-
-1. **Monotonic shrinkage (`payoff_expansion_shrinks_couplings`)**: Enlarging the priced payoff vector `x` to include nonlinear payoffs `f(x)` shrinks the set of admissible pricing couplings `P_price(G, F_x, q)` monotonically, which tightens the admissibility restriction on `G`.
-2. **Complete-market uniqueness (`projected_sdf_unique`)**: In the complete-market limit where all measurable functions of `x` are priced (on a finite state space, all state indicators `1_{x = j}`), the state-conditional expectation `m*(x) = E[m | x]` (the projected SDF) is pinned down uniquely.
-3. **Strassen's convex-order condition (`complete_market_convex_order`)**: Once `m* = E[m | x]` is pinned down, Jensen's inequality implies that for every convex test function `phi : R -> R`,
-   ```text
-   E[phi(m*(x))] <= E_G[phi(m)].
-   ```
-   Thus `G` must dominate the projected SDF `m*` in convex order (`m* <=_cx G`, meaning `G` is a mean-preserving spread of `m*`). By Strassen's theorem, this convex-order condition is also sufficient for existence of a coupling with conditional expectation `m*`.
-4. **Strict gap between linear-span Theorem 1 and complete markets (`nonlinear_strictly_tighter_witness`)**: On three equiprobable states `x = (-1, 0, 1)` with a U-shaped projected SDF `m* = (3/2, 0, 3/2)` (mean `1`, pricing `x` at `0` and `x^2` at `1`), a flat candidate SDF `G = 1` passes Theorem 1 for the linear span `(1, x)` yet misprices the nonlinear payoff `x^2` (`2/3 < 1`) and violates Strassen's convex-order test (`E[G^2] = 1 < 3/2 = E[(m*)^2]`).
-
-## Build and Verify
-
-```powershell
+```bash
 lake exe cache get
 lake build
 ```
