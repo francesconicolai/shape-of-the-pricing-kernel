@@ -1,13 +1,20 @@
 Lean (version 4.32.2, x86_64-w64-windows-gnu, commit f3b06c705e6c85f5314019d5d3baab0fec5b580c, Release)
-PASS    5 files    37 theorems
+PASS    5 files    48 theorems
 
-CompleteMarkets.lean   SHA256 057c4899661ef5eb6df5b005a0a168346ac56b990a8190b9816f9730d2b3c7f8
+CompleteMarkets.lean   SHA256 7d563cdd4b7007b4292b07f29a0ef3100354fcceb86f1e9f13b35b23b77d5ae1
 'Nicolai2026.payoff_expansion_shrinks_couplings' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.projected_sdf_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.complete_market_convex_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nicolai2026.strassen_finite_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.nonlinear_strictly_tighter_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
 
-DistributionalBound.lean   SHA256 566165005955f7b0cc20712aa5988e5a2acf3b00f3f2e42ace80a81bcb3d44bd
+DistributionalBound.lean   SHA256 9f4afd5911df4b0daca2e1c41a5740117f3d9e2d711ce83c9e288db46d9e83e5
+Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
 'Nicolai2026.couplings_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.couplings_convex' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.couplings_compact' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -16,18 +23,26 @@ DistributionalBound.lean   SHA256 566165005955f7b0cc20712aa5988e5a2acf3b00f3f2e4
 'Nicolai2026.priceSet_compact' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.dot_priceMap' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.frechet_hoeffding_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nicolai2026.sum_by_parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nicolai2026.discrete_hoeffding_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nicolai2026.countermonotonic_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nicolai2026.antitonicCoupling_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nicolai2026.empirical_rearrangement_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nicolai2026.sharp_distributional_bound_quantile' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.sharp_distributional_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.lower_implies_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.positivity_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.spectral_risk_convex' depends on axioms: [propext, Classical.choice, Quot.sound]
 
-EntropyAndShape.lean   SHA256 2e3d64295801feadd27d97a8a4065aa6009db55cbbe37f752b70d6466cdaa5de
+EntropyAndShape.lean   SHA256 92cbd5fa7a70b16197b9148df8f8713018a7126e3bb58439c6ac0cb7105563fb
 'Nicolai2026.bcz_entropy_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.rescue_crash_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.rescue_crash_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.admissible_set_convex' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.multiplicative_noise_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.superquantile_vs_naive_atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nicolai2026.skewness_unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nicolai2026.independent_noise_preserves_prices' depends on axioms: [propext, Classical.choice, Quot.sound]
 
 HJBound.lean   SHA256 f3e88823e1b177b5842425187024119764c5798a7d8e5ea8f20013754b3d3fb4
 'Nicolai2026.hj_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -39,7 +54,7 @@ HJBound.lean   SHA256 f3e88823e1b177b5842425187024119764c5798a7d8e5ea8f20013754b
 'Nicolai2026.lognormal_corr_gt_neg_one' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.bounded_downside_corr_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
 
-TwoState.lean   SHA256 23833e7a7fec0d8eadc13c67791373f3dc4ae05d8177419f38beb990c7d373a0
+TwoState.lean   SHA256 0871f070a2f01d51967c88a5405a86ad8a95637db4fbdd0c6fdd35eee9ab0d2d
 'Nicolai2026.phi_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.phi_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.hasDerivAt_neg_phi' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -47,3 +62,5 @@ TwoState.lean   SHA256 23833e7a7fec0d8eadc13c67791373f3dc4ae05d8177419f38beb990c
 'Nicolai2026.twostate_gaussian_corr' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.twostate_half_corr' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Nicolai2026.twopoint_beats_hj_fails_distributional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nicolai2026.gaussian_mgf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nicolai2026.twopoint_all_couplings_fail' depends on axioms: [propext, Classical.choice, Quot.sound]

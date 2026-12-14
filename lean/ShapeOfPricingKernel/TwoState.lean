@@ -131,6 +131,43 @@ theorem twopoint_beats_hj_fails_distributional :
     0 < dist_lower := by
   norm_num
 
+/-- Gaussian moment generating function (actual Lebesgue integral over R):
+    `∫ z, exp(a * z) * phi(z) = exp(a^2 / 2)`.
+    This formally grounds the lognormal moments `E[exp(sm * Z)] = exp(sm^2 / 2)` and
+    `E[exp((sm - sr) * Z)] = exp((sm - sr)^2 / 2)` used in `HJBound.lognormal_corr_formula`. -/
+theorem gaussian_mgf (a : ℝ) :
+    ∫ z : ℝ, Real.exp (a * z) * phi z = Real.exp (a^2 / 2) := by
+  have hrew : ∀ z : ℝ, Real.exp (a * z) * phi z =
+      (Real.exp (a^2 / 2) / Real.sqrt (2 * Real.pi)) * Real.exp (-(1 / 2 : ℝ) * (z - a)^2) := by
+    intro z
+    unfold phi
+    have hexp : a * z + -(z^2) / 2 = a^2 / 2 + -(1 / 2 : ℝ) * (z - a)^2 := by ring
+    rw [mul_div_assoc', ← Real.exp_add, hexp, Real.exp_add]
+    ring
+  simp_rw [hrew, MeasureTheory.integral_const_mul]
+  rw [MeasureTheory.integral_sub_right_eq_self (fun z : ℝ => Real.exp (-(1 / 2 : ℝ) * z^2)) a]
+  rw [integral_gaussian (1 / 2 : ℝ)]
+  have hpi_div : Real.pi / (1 / 2 : ℝ) = 2 * Real.pi := by ring
+  rw [hpi_div]
+  have hne : Real.sqrt (2 * Real.pi) ≠ 0 :=
+    (Real.sqrt_pos.mpr (mul_pos (by norm_num) Real.pi_pos)).ne'
+  field_simp [hne]
+
+/-- Section 4 / Table 2 Separation Witness (all couplings ruled out):
+    For the symmetric two-point SDF `m ∈ {0.4, 1.6}` (probabilities `1/2, 1/2`) and
+    the excess return `R^e ∈ {-0.1, 0.1}` (probabilities `1/4, 3/4`), EVERY valid
+    coupling `π` with those marginals has `E_π[m * R^e] >= 0.02 > 0`.
+    Thus NO joint distribution with these marginals can price `R^e` at zero,
+    even though classic nonnegative HJ is cleared (`0.60 > 1/sqrt(3)`). -/
+theorem twopoint_all_couplings_fail (πLL πLH πHL πHH : ℝ)
+    (h1 : 0 ≤ πLL) (_ : 0 ≤ πLH) (_ : 0 ≤ πHL) (_ : 0 ≤ πHH)
+    (hrowL : πLL + πLH = 1 / 2) (hrowH : πHL + πHH = 1 / 2)
+    (hcolL : πLL + πHL = 1 / 4) (_ : πLH + πHH = 3 / 4) :
+    (2 / 100 : ℝ) ≤
+      πLL * (4 / 10) * (-1 / 10) + πLH * (4 / 10) * (1 / 10) +
+      πHL * (16 / 10) * (-1 / 10) + πHH * (16 / 10) * (1 / 10) := by
+  linarith
+
 end
 end Nicolai2026
 
@@ -141,3 +178,5 @@ end Nicolai2026
 #print axioms Nicolai2026.twostate_gaussian_corr
 #print axioms Nicolai2026.twostate_half_corr
 #print axioms Nicolai2026.twopoint_beats_hj_fails_distributional
+#print axioms Nicolai2026.gaussian_mgf
+#print axioms Nicolai2026.twopoint_all_couplings_fail

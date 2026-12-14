@@ -1,6 +1,7 @@
 import Mathlib.Analysis.Convex.Basic
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Finset.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Compactness.Compact
@@ -208,6 +209,347 @@ theorem frechet_hoeffding_lower {m n : ℕ} (p : Fin m → ℝ) (r : Fin n → �
     exact Finset.sum_le_univ_sum_of_nonneg (fun b => hπ.1 a b)
   linarith
 
+/-- Discrete summation by parts on `Fin (k + 1)`:
+    `sum_{i=0}^k a_i * x_i = x_k * (sum_{i=0}^k a_i) - sum_{i=0}^{k-1} (x_{i+1} - x_i) * (sum_{t <= i} a_t)`. -/
+theorem sum_by_parts {k : ℕ} (a x : Fin (k + 1) → ℝ) :
+    ∑ i : Fin (k + 1), a i * x i =
+      x (Fin.last k) * (∑ i : Fin (k + 1), a i) -
+      ∑ i : Fin k, (x i.succ - x i.castSucc) *
+        (∑ t ∈ Finset.univ.filter (· ≤ i.castSucc), a t) := by
+  induction k with
+  | zero =>
+    simp
+    ring
+  | succ k ih =>
+    -- Split off the last term `Fin.last (k + 1)` on the LHS
+    rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc (f := a)]
+    have hih := ih (fun i => a i.castSucc) (fun i => x i.castSucc)
+    rw [Fin.sum_univ_castSucc (f := fun i : Fin (k + 1) =>
+      (x i.succ - x i.castSucc) * ∑ t ∈ Finset.univ.filter (· ≤ i.castSucc), a t)]
+    have hfilt : ∀ i : Fin k,
+        (∑ t ∈ Finset.univ.filter (· ≤ i.castSucc.castSucc), a t) =
+        ∑ t ∈ Finset.univ.filter (· ≤ i.castSucc), a t.castSucc := by
+      intro i
+      rw [Finset.sum_filter, Finset.sum_filter, Fin.sum_univ_castSucc]
+      have hnot : ¬ (Fin.last (k + 1) ≤ i.castSucc.castSucc) := by
+        intro hle
+        have : k + 1 ≤ i.val := hle
+        omega
+      simp only [hnot, ↓reduceIte, add_zero]
+      refine Finset.sum_congr rfl fun t _ => ?_
+      have hiff : t.castSucc ≤ i.castSucc.castSucc ↔ t ≤ i.castSucc := Iff.rfl
+      simp [hiff]
+    have hfilt_last :
+        (∑ t ∈ Finset.univ.filter (· ≤ (Fin.last k).castSucc), a t) =
+        ∑ t : Fin (k + 1), a t.castSucc := by
+      rw [Finset.sum_filter, Fin.sum_univ_castSucc]
+      have hnot : ¬ (Fin.last (k + 1) ≤ (Fin.last k).castSucc) := by
+        intro hle
+        have : k + 1 ≤ k := hle
+        omega
+      simp only [hnot, ↓reduceIte, add_zero]
+      refine Finset.sum_congr rfl fun t _ => ?_
+      have hle : t.castSucc ≤ (Fin.last k).castSucc := by
+        show t.val ≤ k; exact Nat.le_of_lt_succ t.isLt
+      simp [hle]
+    have hsum_eq :
+        ∑ i : Fin k, (x i.castSucc.succ - x i.castSucc.castSucc) *
+          ∑ t ∈ Finset.univ.filter (· ≤ i.castSucc.castSucc), a t =
+        ∑ i : Fin k, (x i.succ.castSucc - x i.castSucc.castSucc) *
+          ∑ t ∈ Finset.univ.filter (· ≤ i.castSucc), a t.castSucc := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [hfilt i]
+      rfl
+    rw [hsum_eq, hfilt_last]
+    have hlast_eq : (Fin.last k).succ = Fin.last (k + 1) := rfl
+    rw [hlast_eq]
+    linarith
+
+/-- Discrete Hoeffding covariance identity (2D summation by parts):
+    For any coupling `π` with marginals `p, r` on `Fin (m + 1) x Fin (n + 1)` (with `sum r = 1`),
+    writing `H(i, j) = sum_{a <= i, b <= j} π(a, b)`:
+      `sum_{i,j} π(i,j) * g(i) * y(j)
+         = g_last * E_r[y] + y_last * E_p[g] - g_last * y_last
+           + sum_{i < m} sum_{j < n} (g_{i+1} - g_i) * (y_{j+1} - y_j) * H(i, j)`. -/
+theorem discrete_hoeffding_identity {m n : ℕ}
+    (p : Fin (m + 1) → ℝ) (r : Fin (n + 1) → ℝ)
+    (g : Fin (m + 1) → ℝ) (y : Fin (n + 1) → ℝ)
+    (π : Fin (m + 1) → Fin (n + 1) → ℝ) (hπ : π ∈ Couplings p r)
+    (hr1 : ∑ j, r j = 1) :
+    ∑ i, ∑ j, π i j * g i * y j =
+      g (Fin.last m) * (∑ j, r j * y j) +
+      y (Fin.last n) * (∑ i, p i * g i) -
+      g (Fin.last m) * y (Fin.last n) +
+      ∑ i : Fin m, ∑ j : Fin n,
+        (g i.succ - g i.castSucc) * (y j.succ - y j.castSucc) *
+          (∑ a ∈ Finset.univ.filter (· ≤ i.castSucc),
+            ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), π a b) := by
+  -- Step 1: Apply 1D summation by parts in `j` for each fixed `i`
+  have hstep1 : ∀ i, ∑ j, π i j * y j =
+      y (Fin.last n) * p i -
+      ∑ j : Fin n, (y j.succ - y j.castSucc) *
+        (∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), π i b) := by
+    intro i
+    rw [sum_by_parts (fun j => π i j) y, hπ.2.1 i]
+  have h1 : ∑ i, ∑ j, π i j * g i * y j =
+      y (Fin.last n) * (∑ i, p i * g i) -
+      ∑ j : Fin n, (y j.succ - y j.castSucc) *
+        (∑ i, (∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), π i b) * g i) := by
+    have hlhs : ∑ i, ∑ j, π i j * g i * y j = ∑ i, g i * (∑ j, π i j * y j) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ => by ring
+    rw [hlhs]
+    simp_rw [hstep1, mul_sub, Finset.sum_sub_distrib]
+    congr 1
+    · rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => by ring
+    · simp_rw [Finset.mul_sum]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.sum_mul, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun b _ => by ring
+  -- Step 2: Apply 1D summation by parts in `i` for each fixed `j : Fin n`
+  have hstep2 : ∀ j : Fin n,
+      ∑ i, (∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), π i b) * g i =
+      g (Fin.last m) * (∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), r b) -
+      ∑ i : Fin m, (g i.succ - g i.castSucc) *
+        (∑ a ∈ Finset.univ.filter (· ≤ i.castSucc),
+          ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), π a b) := by
+    intro j
+    rw [sum_by_parts (fun i => ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), π i b) g]
+    congr 1
+    rw [Finset.sum_comm]
+    congr 1
+    refine Finset.sum_congr rfl fun b _ => hπ.2.2 b
+  -- Step 3: Apply 1D summation by parts to `sum_j r j * y j`
+  have hEy : ∑ j, r j * y j =
+      y (Fin.last n) -
+      ∑ j : Fin n, (y j.succ - y j.castSucc) *
+        (∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), r b) := by
+    rw [sum_by_parts r y, hr1, mul_one]
+  have h2 :
+      ∑ j : Fin n, (y j.succ - y j.castSucc) *
+        (∑ i, (∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), π i b) * g i) =
+      (∑ j : Fin n, (y j.succ - y j.castSucc) *
+        (g (Fin.last m) * ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), r b)) -
+      (∑ j : Fin n, (y j.succ - y j.castSucc) *
+        ∑ i : Fin m, (g i.succ - g i.castSucc) *
+          (∑ a ∈ Finset.univ.filter (· ≤ i.castSucc),
+            ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), π a b)) := by
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [hstep2 j, mul_sub]
+  rw [h1, h2]
+  have hcomm :
+      ∑ j : Fin n, (y j.succ - y j.castSucc) *
+        ∑ i : Fin m, (g i.succ - g i.castSucc) *
+          (∑ a ∈ Finset.univ.filter (· ≤ i.castSucc),
+            ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), π a b) =
+      ∑ i : Fin m, ∑ j : Fin n,
+        (g i.succ - g i.castSucc) * (y j.succ - y j.castSucc) *
+          (∑ a ∈ Finset.univ.filter (· ≤ i.castSucc),
+            ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), π a b) := by
+    simp_rw [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  rw [hcomm, hEy]
+  have hmul : g (Fin.last m) *
+      (y (Fin.last n) - ∑ j : Fin n, (y j.succ - y j.castSucc) *
+        ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), r b) =
+      g (Fin.last m) * y (Fin.last n) -
+      ∑ j : Fin n, (y j.succ - y j.castSucc) *
+        (g (Fin.last m) * ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), r b) := by
+    rw [mul_sub, Finset.mul_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun j _ => by ring
+  rw [hmul]
+  linarith
+
+/-- Countermonotonic lower bound (Hardy-Littlewood-Polya / Frechet-Hoeffding):
+    For sorted `g` and `y` (`Monotone g`, `Monotone y`), ANY coupling `π ∈ Couplings p r`
+    satisfies `E_π[g * y] >= E_{FH-}[g * y]`, where the right-hand side is the explicit
+    Frechet-Hoeffding lower quantile integral evaluated using `max(G(i) + F(j) - 1, 0)`. -/
+theorem countermonotonic_lower_bound {m n : ℕ}
+    (p : Fin (m + 1) → ℝ) (r : Fin (n + 1) → ℝ)
+    (g : Fin (m + 1) → ℝ) (y : Fin (n + 1) → ℝ)
+    (hg : Monotone g) (hy : Monotone y)
+    (π : Fin (m + 1) → Fin (n + 1) → ℝ) (hπ : π ∈ Couplings p r)
+    (hr1 : ∑ j, r j = 1) :
+    g (Fin.last m) * (∑ j, r j * y j) +
+    y (Fin.last n) * (∑ i, p i * g i) -
+    g (Fin.last m) * y (Fin.last n) +
+    ∑ i : Fin m, ∑ j : Fin n,
+      (g i.succ - g i.castSucc) * (y j.succ - y j.castSucc) *
+        max ((∑ a ∈ Finset.univ.filter (· ≤ i.castSucc), p a) +
+             (∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), r b) - 1) 0 ≤
+    ∑ i, ∑ j, π i j * g i * y j := by
+  rw [discrete_hoeffding_identity p r g y π hπ hr1]
+  have hsum_le :
+      ∑ i : Fin m, ∑ j : Fin n,
+        (g i.succ - g i.castSucc) * (y j.succ - y j.castSucc) *
+          max ((∑ a ∈ Finset.univ.filter (· ≤ i.castSucc), p a) +
+               (∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), r b) - 1) 0 ≤
+      ∑ i : Fin m, ∑ j : Fin n,
+        (g i.succ - g i.castSucc) * (y j.succ - y j.castSucc) *
+          (∑ a ∈ Finset.univ.filter (· ≤ i.castSucc),
+            ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), π a b) := by
+    refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
+    have hdg : 0 ≤ g i.succ - g i.castSucc :=
+      sub_nonneg.mpr (hg (Nat.le_succ i.val))
+    have hdy : 0 ≤ y j.succ - y j.castSucc :=
+      sub_nonneg.mpr (hy (Nat.le_succ j.val))
+    exact mul_le_mul_of_nonneg_left
+      (frechet_hoeffding_lower p r π hπ hr1 i.castSucc j.castSucc)
+      (mul_nonneg hdg hdy)
+  linarith
+
+/-- Antitonic permutation coupling on equal-weight empirical distributions (`m = n = T + 1`):
+    `π*(i, j) = 1 / (T + 1)` if `j = Fin.rev i`, else `0`.
+    This coupling belongs to `Couplings (1/(T+1)) (1/(T+1))`, attains the exact sorted
+    countermonotonic inner product `(1 / (T + 1)) * sum_k g(rev k) * y(k)`, and
+    minimizes `E_π[g * y]` over all couplings when `g` and `y` are sorted. -/
+def antitonicCoupling (T : ℕ) : Fin (T + 1) → Fin (T + 1) → ℝ :=
+  fun i j => if j = i.rev then 1 / ((T + 1 : ℕ) : ℝ) else 0
+
+theorem antitonicCoupling_mem (T : ℕ) :
+    antitonicCoupling T ∈
+      Couplings (fun _ : Fin (T + 1) => 1 / ((T + 1 : ℕ) : ℝ))
+                (fun _ : Fin (T + 1) => 1 / ((T + 1 : ℕ) : ℝ)) := by
+  refine ⟨fun i j => ?_, fun i => ?_, fun j => ?_⟩
+  · unfold antitonicCoupling
+    split_ifs <;> positivity
+  · unfold antitonicCoupling
+    simp
+  · unfold antitonicCoupling
+    have : ∀ i : Fin (T + 1), (j = i.rev) ↔ (i = j.rev) := by
+      intro i
+      constructor
+      · intro h; rw [h, Fin.rev_rev]
+      · intro h; rw [h, Fin.rev_rev]
+    simp_rw [this]
+    simp
+
+/-- Empirical equal-weight Hardy-Littlewood rearrangement theorem:
+    For sorted `g` and `y` on `T + 1` equiprobable states, EVERY coupling `π` satisfies
+      `(1 / (T + 1)) * sum_k g(rev k) * y(k) <= sum_{i,j} π(i,j) * g(i) * y(j)`,
+    and equality is attained by `antitonicCoupling T`. -/
+theorem empirical_rearrangement_min {T : ℕ}
+    (g y : Fin (T + 1) → ℝ) (hg : Monotone g) (hy : Monotone y)
+    (π : Fin (T + 1) → Fin (T + 1) → ℝ)
+    (hπ : π ∈ Couplings (fun _ : Fin (T + 1) => 1 / ((T + 1 : ℕ) : ℝ))
+                        (fun _ : Fin (T + 1) => 1 / ((T + 1 : ℕ) : ℝ))) :
+    (1 / ((T + 1 : ℕ) : ℝ)) * (∑ k : Fin (T + 1), g k.rev * y k) ≤
+      ∑ i, ∑ j, π i j * g i * y j := by
+  let u : Fin (T + 1) → ℝ := fun _ => 1 / ((T + 1 : ℕ) : ℝ)
+  have hu1 : ∑ j : Fin (T + 1), u j = 1 := by
+    simp only [u, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    have hT : ((T + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+    field_simp [hT]
+  have hpi_star := antitonicCoupling_mem T
+  have hval : ∑ i, ∑ j, antitonicCoupling T i j * g i * y j =
+      (1 / ((T + 1 : ℕ) : ℝ)) * (∑ k : Fin (T + 1), g k.rev * y k) := by
+    have hinner : ∀ i : Fin (T + 1),
+        ∑ j : Fin (T + 1), antitonicCoupling T i j * g i * y j =
+        (1 / ((T + 1 : ℕ) : ℝ)) * (g i * y i.rev) := by
+      intro i
+      unfold antitonicCoupling
+      simp [mul_assoc]
+    simp_rw [hinner, ← Finset.mul_sum]
+    congr 1
+    exact Fintype.sum_equiv Fin.revPerm _ _ (fun i => by simp [Fin.revPerm])
+  rw [← hval]
+  -- Show `antitonicCoupling T` attains the exact Frechet-Hoeffding lower bound at every (i, j)
+  have hH_star : ∀ (i j : Fin T),
+      (∑ a ∈ Finset.univ.filter (· ≤ i.castSucc),
+        ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), antitonicCoupling T a b) =
+      max ((∑ a ∈ Finset.univ.filter (· ≤ i.castSucc), u a) +
+           (∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), u b) - 1) 0 := by
+    intro i j
+    have hcard_u : ∀ k : Fin (T + 1),
+        (∑ a ∈ Finset.univ.filter (· ≤ k), u a) = ((k.val + 1 : ℕ) : ℝ) / ((T + 1 : ℕ) : ℝ) := by
+      intro k
+      simp only [u, Finset.sum_const, nsmul_eq_mul, mul_one_div]
+      congr 1
+      have hcard : (Finset.univ.filter (fun a : Fin (T + 1) => a ≤ k)).card = k.val + 1 := by
+        have : Finset.univ.filter (fun a : Fin (T + 1) => a ≤ k) = Finset.Iic k := by
+          ext a; simp
+        rw [this, Fin.card_Iic]
+      exact_mod_cast hcard
+    rw [hcard_u i.castSucc, hcard_u j.castSucc]
+    -- Count how many `a <= i` have `a.rev <= j` (i.e. `T - a <= j`, i.e. `T - j <= a <= i`)
+    have hcount :
+        (∑ a ∈ Finset.univ.filter (· ≤ i.castSucc),
+          ∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), antitonicCoupling T a b) =
+        (((Finset.univ.filter (fun a : Fin (T + 1) => a ≤ i.castSucc ∧ a.rev ≤ j.castSucc)).card : ℕ) : ℝ) /
+          ((T + 1 : ℕ) : ℝ) := by
+      have h1 : ∀ a : Fin (T + 1),
+          (∑ b ∈ Finset.univ.filter (· ≤ j.castSucc), antitonicCoupling T a b) =
+          if a.rev ≤ j.castSucc then 1 / ((T + 1 : ℕ) : ℝ) else 0 := by
+        intro a
+        unfold antitonicCoupling
+        by_cases h : a.rev ≤ j.castSucc
+        · rw [if_pos h]
+          rw [Finset.sum_eq_single a.rev]
+          · simp
+          · intro b _ hb; simp [hb]
+          · intro hnot; exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ a.rev, h⟩) hnot
+        · rw [if_neg h]
+          refine Finset.sum_eq_zero fun b hb => ?_
+          have hbj : b ≤ j.castSucc := (Finset.mem_filter.mp hb).2
+          have hne : b ≠ a.rev := fun heq => h (heq ▸ hbj)
+          simp [hne]
+      simp_rw [h1, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const,
+        nsmul_eq_mul, mul_one_div]
+      congr 1
+      rw [Finset.filter_filter]
+    rw [hcount]
+    have hTpos : (0 : ℝ) < ((T + 1 : ℕ) : ℝ) := by positivity
+    have hcard_nat :
+        (Finset.univ.filter (fun a : Fin (T + 1) => a ≤ i.castSucc ∧ a.rev ≤ j.castSucc)).card =
+        (i.val + 1 + (j.val + 1)) - (T + 1) := by
+      have hbi : (Finset.univ.filter (fun a : Fin (T + 1) => a ≤ i.castSucc ∧ a.rev ≤ j.castSucc)).card =
+          (Finset.Icc (T - j.val) i.val).card := by
+        refine Finset.card_bij (fun a _ => a.val) ?_ ?_ ?_
+        · intro a ha
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, Fin.val_rev,
+            Fin.val_castSucc] at ha
+          simp only [Finset.mem_Icc]
+          omega
+        · intro a₁ _ a₂ _ h; exact Fin.ext h
+        · intro k hk
+          simp only [Finset.mem_Icc] at hk
+          refine ⟨⟨k, by omega⟩, ?_, rfl⟩
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, Fin.val_rev,
+            Fin.val_castSucc]
+          omega
+      rw [hbi, Nat.card_Icc]
+      omega
+    rw [hcard_nat]
+    simp only [Fin.val_castSucc]
+    by_cases hsum : T + 1 ≤ i.val + 1 + (j.val + 1)
+    · have hreal : (((i.val + 1 + (j.val + 1) - (T + 1) : ℕ) : ℝ)) =
+          ((i.val + 1 : ℕ) : ℝ) + ((j.val + 1 : ℕ) : ℝ) - ((T + 1 : ℕ) : ℝ) := by
+        rw [Nat.cast_sub hsum]; push_cast; ring
+      rw [hreal]
+      have hge : 0 ≤ (((i.val + 1 : ℕ) : ℝ) / ((T + 1 : ℕ) : ℝ) +
+          ((j.val + 1 : ℕ) : ℝ) / ((T + 1 : ℕ) : ℝ) - 1) := by
+        rw [sub_nonneg, ← add_div, one_le_div hTpos]
+        exact_mod_cast hsum
+      rw [max_eq_left hge]
+      field_simp [hTpos.ne']
+    · have hzero : (i.val + 1 + (j.val + 1)) - (T + 1) = 0 := Nat.sub_eq_zero_of_le (by omega)
+      rw [hzero, Nat.cast_zero, zero_div]
+      have hle : (((i.val + 1 : ℕ) : ℝ) / ((T + 1 : ℕ) : ℝ) +
+          ((j.val + 1 : ℕ) : ℝ) / ((T + 1 : ℕ) : ℝ) - 1) ≤ 0 := by
+        rw [sub_nonpos, ← add_div, div_le_one hTpos]
+        exact_mod_cast (by omega : i.val + 1 + (j.val + 1) ≤ T + 1)
+      rw [max_eq_right hle]
+  rw [discrete_hoeffding_identity u u g y (antitonicCoupling T) hpi_star hu1]
+  simp_rw [hH_star]
+  exact countermonotonic_lower_bound u u g y hg hy π hπ hu1
+
 /-- Theorem 1 (Sharp Distributional Bound, finite-state version):
     There exists a coupling `π ∈ Couplings p r` pricing all assets (`priceMap g x π = q`)
     if and only if for every portfolio `w ∈ R^N`,
@@ -248,6 +590,74 @@ theorem sharp_distributional_bound {m n N : ℕ}
     have hmem : priceMap g x π ∈ PriceSet p r g x := ⟨π, hπ, rfl⟩
     have hsep : f q < f (priceMap g x π) := lt_trans hfq (hfu _ hmem)
     rw [hf_eq q, hf_eq (priceMap g x π), dot_priceMap] at hsep
+    linarith
+
+/-- Operational Quantile-Order Theorem 1 (empirical equal-weight version):
+    Given `T + 1` equiprobable SDF quantile values `g` (sorted, `Monotone g`) and
+    `T + 1` equiprobable asset payoff realizations `x : Fin (T + 1) -> Fin N -> R`,
+    there exists a pricing coupling `π` with `E_π[g * x] = q` if and only if
+    for every portfolio `w ∈ R^N` and any sorting permutation `σ` of `w' x`
+    (`Monotone (fun k => dot w (x (σ k)))`), the computable countermonotonic inner product
+    satisfies `(1 / (T + 1)) * sum_k g(rev k) * (w' x)_{σ(k)} <= w' q`. -/
+theorem sharp_distributional_bound_quantile {T N : ℕ}
+    (g : Fin (T + 1) → ℝ) (hg : Monotone g)
+    (x : Fin (T + 1) → Fin N → ℝ) (q : Fin N → ℝ) :
+    let u : Fin (T + 1) → ℝ := fun _ => 1 / ((T + 1 : ℕ) : ℝ)
+    (∃ π ∈ Couplings u u, priceMap g x π = q) ↔
+    (∀ (w : Fin N → ℝ) (σ : Equiv.Perm (Fin (T + 1))),
+      Monotone (fun k => dot w (x (σ k))) →
+      (1 / ((T + 1 : ℕ) : ℝ)) * (∑ k : Fin (T + 1), g k.rev * dot w (x (σ k))) ≤ dot w q) := by
+  intro u
+  have hu0 : ∀ i, 0 ≤ u i := fun _ => by unfold u; positivity
+  have hu1 : ∑ i, u i = 1 := by
+    simp only [u, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    have hT : ((T + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+    field_simp [hT]
+  rw [sharp_distributional_bound u u g x q hu0 hu1]
+  constructor
+  · intro hall w σ hmono
+    obtain ⟨π, hπ, hle⟩ := hall w
+    -- Pull back `π` along `σ` to get a coupling with sorted second marginal `y k = dot w (x (σ k))`
+    let π' : Fin (T + 1) → Fin (T + 1) → ℝ := fun i k => π i (σ k)
+    have hπ' : π' ∈ Couplings u u := by
+      refine ⟨fun i k => hπ.1 i (σ k), fun i => ?_, fun k => hπ.2.2 (σ k)⟩
+      calc ∑ k, π i (σ k) = ∑ j, π i j := Fintype.sum_equiv σ _ _ (fun _ => rfl)
+        _ = u i := hπ.2.1 i
+    have heq : ∑ i, ∑ k, π' i k * g i * dot w (x (σ k)) = ∑ i, ∑ j, π i j * g i * dot w (x j) := by
+      refine Finset.sum_congr rfl fun i _ => Fintype.sum_equiv σ _ _ (fun _ => rfl)
+    have hmin := empirical_rearrangement_min g (fun k => dot w (x (σ k))) hg hmono π' hπ'
+    linarith
+  · intro hquant w
+    -- Pick a sorting permutation `σ` for `j ↦ dot w (x j)` using `Tuple.sort`
+    let y : Fin (T + 1) → ℝ := fun j => dot w (x j)
+    let σ : Equiv.Perm (Fin (T + 1)) := Tuple.sort y
+    have hmono : Monotone (fun k => dot w (x (σ k))) := Tuple.monotone_sort y
+    have hbound := hquant w σ hmono
+    -- Push `antitonicCoupling T` forward along `σ`
+    let π : Fin (T + 1) → Fin (T + 1) → ℝ := fun i j => antitonicCoupling T i (σ.symm j)
+    have hπ_star := antitonicCoupling_mem T
+    have hπ : π ∈ Couplings u u := by
+      refine ⟨fun i j => hπ_star.1 i (σ.symm j), fun i => ?_, fun j => hπ_star.2.2 (σ.symm j)⟩
+      calc ∑ j, antitonicCoupling T i (σ.symm j)
+          = ∑ k, antitonicCoupling T i k := Fintype.sum_equiv σ.symm _ _ (fun _ => rfl)
+        _ = u i := hπ_star.2.1 i
+    refine ⟨π, hπ, ?_⟩
+    have hval : ∑ i, ∑ j, π i j * g i * dot w (x j) =
+        (1 / ((T + 1 : ℕ) : ℝ)) * (∑ k : Fin (T + 1), g k.rev * dot w (x (σ k))) := by
+      have hpull : ∑ i, ∑ j, π i j * g i * dot w (x j) =
+          ∑ i, ∑ k, antitonicCoupling T i k * g i * dot w (x (σ k)) := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        exact (Fintype.sum_equiv σ _ _ (fun k => by simp [π])).symm
+      rw [hpull]
+      have hinner : ∀ i : Fin (T + 1),
+          ∑ k : Fin (T + 1), antitonicCoupling T i k * g i * dot w (x (σ k)) =
+          (1 / ((T + 1 : ℕ) : ℝ)) * (g i * dot w (x (σ i.rev))) := by
+        intro i
+        unfold antitonicCoupling
+        simp [mul_assoc]
+      simp_rw [hinner, ← Finset.mul_sum]
+      congr 1
+      exact Fintype.sum_equiv Fin.revPerm _ _ (fun i => by simp [Fin.revPerm])
     linarith
 
 /-- Remark 1 (Symmetry): Checking the lower bound for all `w ∈ R^N` automatically enforces
@@ -336,6 +746,12 @@ end Nicolai2026
 #print axioms Nicolai2026.priceSet_compact
 #print axioms Nicolai2026.dot_priceMap
 #print axioms Nicolai2026.frechet_hoeffding_lower
+#print axioms Nicolai2026.sum_by_parts
+#print axioms Nicolai2026.discrete_hoeffding_identity
+#print axioms Nicolai2026.countermonotonic_lower_bound
+#print axioms Nicolai2026.antitonicCoupling_mem
+#print axioms Nicolai2026.empirical_rearrangement_min
+#print axioms Nicolai2026.sharp_distributional_bound_quantile
 #print axioms Nicolai2026.sharp_distributional_bound
 #print axioms Nicolai2026.lower_implies_upper
 #print axioms Nicolai2026.positivity_threshold

@@ -190,6 +190,57 @@ theorem superquantile_vs_naive_atom (p q mL mH : ℝ)
   rw [hqmH]
   nlinarith
 
+/-- Unbounded skewness as `p -> 0+`: for any threshold `M`, there exists `p ∈ (0, 1)`
+    with `(1 - 2 * p) / sqrt(p * (1 - p)) > M`. -/
+theorem skewness_unbounded (M : ℝ) :
+    ∃ p : ℝ, 0 < p ∧ p < 1 ∧ M < (1 - 2 * p) / Real.sqrt (p * (1 - p)) := by
+  let K : ℝ := max M 0 + 1
+  have hK : 0 < K := by positivity
+  let p : ℝ := 1 / (4 * K^2 + 4)
+  have hp0 : 0 < p := by positivity
+  have hp_le : p ≤ 1 / 4 := by
+    simp only [p]
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith
+  have hp1 : p < 1 := by linarith
+  have h1p : 0 < 1 - p := by linarith
+  have hnum : (1 / 2 : ℝ) ≤ 1 - 2 * p := by linarith
+  have hden_sq : p * (1 - p) < 1 / (4 * K^2) := by
+    have hlt1 : p < 1 / (4 * K^2) := by
+      simp only [p]
+      exact div_lt_div_of_pos_left one_pos (by positivity) (by linarith)
+    nlinarith
+  have hden : Real.sqrt (p * (1 - p)) < 1 / (2 * K) := by
+    have hsq : Real.sqrt (1 / (4 * K^2)) = 1 / (2 * K) := by
+      have : (1 / (4 * K^2)) = (1 / (2 * K))^2 := by field_simp [hK.ne']; ring
+      rw [this, Real.sqrt_sq (by positivity)]
+    rw [← hsq]
+    exact Real.sqrt_lt_sqrt (mul_nonneg hp0.le h1p.le) hden_sq
+  have hden_pos : 0 < Real.sqrt (p * (1 - p)) := Real.sqrt_pos.mpr (mul_pos hp0 h1p)
+  refine ⟨p, hp0, hp1, ?_⟩
+  have hgt : K < (1 - 2 * p) / Real.sqrt (p * (1 - p)) := by
+    rw [lt_div_iff₀ hden_pos]
+    have hmul : K * Real.sqrt (p * (1 - p)) < K * (1 / (2 * K)) :=
+      mul_lt_mul_of_pos_left hden hK
+    have hsimp : K * (1 / (2 * K)) = 1 / 2 := by field_simp [hK.ne']
+    linarith
+  have hMK : M < K := lt_of_le_of_lt (le_max_left M 0) (lt_add_one _)
+  linarith
+
+/-- Independence-based price preservation (Section 5.3):
+    Multiplying any SDF `m₀` by an independent mean-one variable `ε` (`∑ k, w k * ε k = 1`)
+    preserves every asset price `E[(m₀ * ε) * x] = E[m₀ * x]`. -/
+theorem independent_noise_preserves_prices {ι κ : Type*} (s : Finset ι) (t : Finset κ)
+    (p m₀ x : ι → ℝ) (w ε : κ → ℝ) (hmean : ∑ k ∈ t, w k * ε k = 1) :
+    ∑ i ∈ s, ∑ k ∈ t, (p i * w k) * (m₀ i * ε k) * x i =
+      ∑ i ∈ s, p i * m₀ i * x i := by
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hfac : ∑ k ∈ t, (p i * w k) * (m₀ i * ε k) * x i =
+      (p i * m₀ i * x i) * ∑ k ∈ t, w k * ε k := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => by ring
+  rw [hfac, hmean, mul_one]
+
 end
 end Nicolai2026
 
@@ -199,3 +250,5 @@ end Nicolai2026
 #print axioms Nicolai2026.admissible_set_convex
 #print axioms Nicolai2026.multiplicative_noise_moments
 #print axioms Nicolai2026.superquantile_vs_naive_atom
+#print axioms Nicolai2026.skewness_unbounded
+#print axioms Nicolai2026.independent_noise_preserves_prices

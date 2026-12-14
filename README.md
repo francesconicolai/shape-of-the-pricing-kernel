@@ -61,7 +61,7 @@ All reported results and runtime benchmarks were generated on:
 
 ## Lean 4 Formal Verification
 
-The `lean/` folder contains a standalone Lean 4 (`v4.32.2`) + Mathlib formalization of the paper's theoretical results (37 verified theorems across five files, zero `sorry`, zero warnings, standard axioms only), including Theorem 1 (finite-state necessity and sufficiency), correlation ceilings, BCZ entropy, the rescue crash formula, admissible-shape properties, and a formal discussion and proof of sharpness versus the complete-market (Strassen convex-order) limit when nonlinear option payoffs are added. See [lean/README.md](lean/README.md) for details and build instructions.
+The `lean/` folder contains a standalone Lean 4 (`v4.32.2`) + Mathlib formalization of the paper's theoretical results (48 verified theorems across five files, zero `sorry`, zero warnings, standard axioms only, checked automatically by GitHub Actions), including Theorem 1 in both coupling and operational sorted quantile form, the full finite-state Strassen convex-order equivalence for complete markets, Gaussian MGF and correlation formulas, BCZ entropy, the rescue crash formula, and admissible-shape properties. See [lean/README.md](lean/README.md) for a plain-language overview and build instructions.
 
 ## License
 
