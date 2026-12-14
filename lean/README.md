@@ -8,7 +8,7 @@ Yes, given the space of payoffs! Fix a candidate SDF distribution $G$, the physi
 
 ## What Happens When Options Are Added?
 
-I have played around with this for a while. It turns out that if we have prices of a complete set of options we can do even better. The key is to have the price of all the digital options from which we can construct conditional projections of the SDF on this asset. For instance, if we have a full set of digital option prices on the S&P500 we can obtain much better information about the projection of the SDF on the market. In Theorem 1 we use only the information on the linear span of traded payofs! Here we use nonlinear payoffs!
+I have played around with this for a while. If the previous argument generalises Hansen-Jagannathan or the entropy bounds, this part generalises Martin & Shi (2026). It turns out that if we have prices of a complete set of options we can do even better. The key is to have the price of all the digital options from which we can construct conditional projections of the SDF on this asset. For instance, if we have a full set of digital option prices on the S&P500 we can obtain much better information about the projection of the SDF on the market. In Theorem 1 we use only the information on the linear span of traded payofs! Here we use nonlinear payoffs!
 
 With the option prices, we can restrict the set of admissible joint distributions since any SDF must also price both the underlying assets $x$ and all the derivatives. As the number of possible payoffs grows, the set of plausible distributions obviously shrinks therefore the bounds on $G$ become tighter.
 
